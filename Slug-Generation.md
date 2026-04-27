@@ -166,3 +166,33 @@ validates :slug, presence: true, uniqueness: { case_sensitive: true },
 # Database — unique index as final guarantee
 add_index :short_urls, :slug, unique: true
 ```
+
+---
+
+## Performance Comparison
+
+### Generation & Write Cost
+
+All approaches share the same read path — a single B-tree index lookup on `slug` (O(log n)). Differences are in generation cost and collision handling.
+
+**Approach 1: Random Base58** — `SecureRandom.base58` is sub-microsecond. Variable length adds negligible overhead. The 3-retry loop is the only write penalty: at 1M URLs against the 4-char keyspace (11.3M), collision probability per attempt is ~8.7%. With 3 retries, failure probability drops to ~0.07%. Rarely triggered at realistic volumes.
+
+**Approach 2: ID to Base58** — Trivial base conversion, no randomness, no retries. Zero collision risk by definition. Theoretically the fastest write path. Slugs decode back to IDs without a database query.
+
+**Approach 3: Hash-based Truncation** — SHA-256 is fast but wasted when truncated. The critical weakness is collision rate: a 6-char hex slug has ~16.7M combinations, and the birthday paradox makes collisions likely (~50%) after ~4,500 URLs. Deterministic hashing means same input always produces the same collision — salting is required as a workaround, adding complexity.
+
+**Approach 4: Hashids** — Salted alphabet permutation encoding, sub-microsecond. Zero collisions (each ID maps to one slug). Single INSERT, no retries. Slugs are reversible like Approach 2.
+
+**Approach 5: Snowflake / Time-based** — Most complex generation: bit manipulation across 3 fields, clock sync awareness, sequence overflow handling. Still microseconds, but highest overhead. Zero collisions via machine ID + sequence. Time-sortable slugs could enable index optimizations for range queries.
+
+### Summary
+
+| Rank | Approach | Gen Cost | Collision Risk | Retry Cost | Read Cost | Complexity |
+|------|----------|----------|----------------|------------|-----------|------------|
+| 1 | ID to Base58 | Lowest | None | None | Lowest | Lowest |
+| 2 | Hashids | Low | None | None | Low | Medium |
+| 2 | Snowflake | Medium | None | None | Low | High |
+| 4 | Random Base58 | Low | Very Low | Rare | Low | Low |
+| 5 | Hash Truncation | Low | **High** | **Frequent** | Low | Low |
+
+Random Base58 ranks 4th on pure performance but makes the right tradeoff — negligible performance penalty for meaningfully better privacy. Approaches 1 and 4 are the only ones that are both non-enumerable and performant; Random Base58 wins on simplicity (no salt management, no library dependency).
