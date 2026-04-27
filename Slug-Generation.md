@@ -171,7 +171,31 @@ add_index :short_urls, :slug, unique: true
 
 ## Performance Comparison
 
-### Generation & Write Cost
+_Benchmarked with 100,000 slug generations per approach on Ruby 4.0.2 (aarch64-linux), Rails 8.1, Docker on AWS Lightsail. Script: `benchmarks/slug_generation_benchmark.rb`._
+
+### Generation Throughput
+
+| Approach | Time (s) | Ops/sec | Avg Slug Length |
+|----------|----------|---------|-----------------|
+| ID to Base58 | 0.036 | ~2.78M | 2.66 (min 1, max 3) |
+| Hash Truncation | 0.097 | ~1.03M | 6.00 (fixed) |
+| Snowflake | 0.115 | ~870K | 10.00 (fixed) |
+| Random Base58 | 0.364 | ~275K | 9.56 (min 4, max 15) |
+| Hashids | 1.102 | ~91K | 4.00 (fixed) |
+
+### Collision Rate
+
+| Approach | Variant | Collisions | Rate |
+|----------|---------|------------|------|
+| ID to Base58 | Sequential IDs | 0 | 0% |
+| Snowflake | Time-based IDs | 0 | 0% |
+| Random Base58 | 4-15 char (variable) | 4 | 0.004% |
+| Hash Truncation | 8-char hex | 4 | 0.004% |
+| Random Base58 | 4-char only | 421 | 0.421% |
+| Hash Truncation | 6-char hex | 291 | 0.291% |
+| Hash Truncation | 6-char hex (salted) | 317 | 0.317% |
+
+### Analysis
 
 All approaches share the same read path — a single B-tree index lookup on `slug` (O(log n)). Differences are in generation cost and collision handling.
 
@@ -185,7 +209,7 @@ All approaches share the same read path — a single B-tree index lookup on `slu
 
 **Approach 5: Snowflake / Time-based** — Most complex generation: bit manipulation across 3 fields, clock sync awareness, sequence overflow handling. Still microseconds, but highest overhead. Zero collisions via machine ID + sequence. Time-sortable slugs could enable index optimizations for range queries.
 
-### Summary
+### Summary Ranking
 
 | Rank | Approach | Gen Cost | Collision Risk | Retry Cost | Read Cost | Complexity |
 |------|----------|----------|----------------|------------|-----------|------------|
