@@ -4,7 +4,7 @@ This wiki documents the design decisions behind the URL shortener's slug generat
 
 ## Approaches Considered
 
-Six slug generation strategies were evaluated:
+Five slug generation strategies were evaluated:
 
 | # | Approach | Collision Risk | Enumerable | Privacy | Complexity |
 |---|----------|---------------|------------|---------|------------|
@@ -12,8 +12,7 @@ Six slug generation strategies were evaluated:
 | 2 | ID to Base58 | None | Yes | Low | Very low |
 | 3 | Hash-based truncation | Medium | No | High | Low |
 | 4 | Hashids | None | No | Medium | Medium |
-| 5 | NanoID | Very low | No | High | Low |
-| 6 | Snowflake / Time-based | None | Partially | Medium | High |
+| 5 | Snowflake / Time-based | None | Partially | Medium | High |
 
 ## Next
 

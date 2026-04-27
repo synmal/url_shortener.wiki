@@ -100,29 +100,7 @@ ID 3  + salt "my_secret" → "zR7p"
 
 ---
 
-## Approach 5: NanoID
-
-Generates compact random strings using a 64-character URL-safe alphabet (`A-Za-z0-9_-`), defaulting to 21 characters. Can be configured for shorter lengths with a custom alphabet.
-
-```ruby
-NanoId.generate(size: 8)
-# => "V1StGXR8"
-```
-
-**Pros:**
-- High entropy per character — 64-character alphabet gives more bits per character
-- Battle-tested — used by millions of projects across languages
-- Fully configurable — alphabet and length are customizable
-
-**Cons:**
-- Longer default — NanoID defaults to 21 chars, too long for a URL shortener where brevity is the goal
-- Includes `-` and `_` — may cause issues with some URL parsers or double-click selection
-- No advantage over current approach — when configured with Base58 alphabet at 4–15 chars, it's functionally identical to `SecureRandom.base58`
-- Extra dependency — adds a gem for functionality Ruby already provides
-
----
-
-## Approach 6: Snowflake / Time-based IDs
+## Approach 5: Snowflake / Time-based IDs
 
 Generates 64-bit integers from timestamp (41 bits), machine ID (10 bits), and sequence number (12 bits), then encodes to Base58.
 
