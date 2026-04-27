@@ -171,7 +171,7 @@ add_index :short_urls, :slug, unique: true
 
 ## Performance Comparison
 
-_Benchmarked with 100,000 slug generations per approach on Ruby 4.0.2 (aarch64-linux), Rails 8.1, Docker on AWS Lightsail. Script: `benchmarks/slug_generation_benchmark.rb`._
+_Benchmarked with 100,000 slug generations per approach on Ruby 4.0.2 (aarch64-linux), Rails 8.1, locally. Script: `benchmarks/slug_generation_benchmark.rb`._
 
 ### Generation Throughput
 
